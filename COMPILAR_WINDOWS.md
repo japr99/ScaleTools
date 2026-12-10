@@ -49,6 +49,16 @@ Doble clic en el exe.
 - La ventana se abre con tamaño 400×540, título "Escalado de medidas".
 - La apariencia (claro/oscuro) sigue la configuración del sistema Windows.
 
+## Instalador (opcional, Inno Setup 6)
+
+Con Inno Setup 6 instalado, genera un instalador con nombre versionado:
+
+    .\build_instalador.ps1
+
+Compila la app (si falta), lee la versión de `Cargo.toml` y produce
+`dist-installers\ScaleTools_<version>_Win_x64_Installer.exe`
+(usando `installer.iss`).
+
 ## Comprobaciones rápidas en el PC
 
 1. `cargo test -p scale_core` → los 13 tests son de lógica pura (no necesitan
