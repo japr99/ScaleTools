@@ -1,0 +1,178 @@
+// ScaleTools — interfaz Slint (mismos campos y lógica que la app original)
+//
+// Diseño v3.2 "monocromo serio": jerarquía por tipografía, sin colores.
+// v3.2: aire real sobre el título (el teléfono pinta la ventana edge-to-edge
+// aunque el manifest no lo pida) y el texto de error del resultado se ve
+// a 18px para que quepa siempre; los resultados cortos siguen a 24px.
+// El estado vive en Rust (propiedades in-out); `scale_core` hace el cálculo.
+
+import {
+    VerticalBox,
+    HorizontalBox,
+    LineEdit,
+    ComboBox,
+    Button,
+} from "std-widgets.slint";
+
+export component ScaleApp inherits Window {
+    title: "Escalado de medidas";
+    preferred-width: 420px;
+    preferred-height: 680px;
+    // Texto por defecto de toda la ventana (combo, botón, etc.)
+    default-font-size: 18px;
+
+    // Estado compartido con Rust
+    in-out property <string> orig-w;
+    in-out property <string> orig-h;
+    in-out property <string> percent;
+    in-out property <string> size-w;
+    in-out property <string> size-h;
+    in-out property <string> result-text;
+    in-out property <bool> result-is-error;
+    in-out property <int> mode-index: 0; // 0 = Porcentaje, 1 = Tamaño
+
+    // El botón "Calcular" dispara este callback (lo conecta Rust)
+    callback calculate <=> calc-btn.clicked;
+
+    VerticalBox {
+        padding: 20px;
+        spacing: 8px;
+
+        // Aire sobre el título: la barra de estado se pinta encima
+        // (edge-to-edge del teléfono); esto la garantiza en cualquier OEM.
+        Rectangle { height: 28px; }
+
+        // ── Título ──────────────────────────────────────────────
+        Text {
+            text: "Escalado de medidas";
+            font-size: 28px;
+            font-weight: 600;
+        }
+        Rectangle { height: 8px; }                        // aire extra
+        Rectangle { height: 1px; background: #80808066; } // divisor
+        Rectangle { height: 8px; }
+
+        // ── Tamaño original ─────────────────────────────────────
+        Text {
+            text: "TAMAÑO ORIGINAL";
+            font-size: 18px;
+            font-weight: 600;
+            color: #8a8a8a;
+        }
+        HorizontalBox {
+            spacing: 10px;
+            LineEdit {
+                placeholder-text: "Ancho";
+                text <=> root.orig-w;
+                font-size: 18px;
+                min-height: 52px;
+                horizontal-stretch: 1;
+            }
+            LineEdit {
+                placeholder-text: "Alto";
+                text <=> root.orig-h;
+                font-size: 18px;
+                min-height: 52px;
+                horizontal-stretch: 1;
+            }
+        }
+
+        Rectangle { height: 1px; background: #80808066; }
+
+        // ── Tipo de escala ──────────────────────────────────────
+        Text {
+            text: "TIPO DE ESCALA";
+            font-size: 18px;
+            font-weight: 600;
+            color: #8a8a8a;
+        }
+        ComboBox {
+            model: ["Porcentaje", "Tamaño"];
+            current-index <=> root.mode-index;
+            min-height: 52px;
+        }
+
+        Rectangle { vertical-stretch: 1; } // aire flexible 1
+
+        // Fila de entrada según el modo: caja FIJA de 52 px con
+        // posicionamiento absoluto (mismo arreglo que en macOS): geometría
+        // idéntica en ambos modos, cambiar el combo no mueve nada.
+        mode-row := Rectangle {
+            height: 52px;
+
+            // Modo Porcentaje: % en la columna 1 (mismo sitio que «Ancho»)
+            if root.mode-index == 0 : LineEdit {
+                placeholder-text: "%";
+                text <=> root.percent;
+                font-size: 18px;
+                x: 0;
+                y: 0;
+                width: (mode-row.width - 10px) / 2;
+                height: mode-row.height;
+            }
+            // Modo Tamaño: Ancho (columna 1) y Alto (columna 2, hueco 10 px)
+            if root.mode-index == 1 : LineEdit {
+                placeholder-text: "Ancho";
+                text <=> root.size-w;
+                font-size: 18px;
+                x: 0;
+                y: 0;
+                width: (mode-row.width - 10px) / 2;
+                height: mode-row.height;
+            }
+            if root.mode-index == 1 : LineEdit {
+                placeholder-text: "Alto";
+                text <=> root.size-h;
+                font-size: 18px;
+                x: (mode-row.width + 10px) / 2;
+                y: 0;
+                width: (mode-row.width - 10px) / 2;
+                height: mode-row.height;
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; } // aire flexible 2
+
+        Rectangle { height: 1px; background: #80808066; }
+
+        // ── Resultado ────────────────────────────────────────────
+        Text {
+            text: "RESULTADO";
+            font-size: 18px;
+            font-weight: 600;
+            color: #8a8a8a;
+        }
+        // Altura FIJA: 3 líneas siempre reservadas (aunque estén vacías);
+        // así el botón «Calcular» no se mueve al calcular (mismo arreglo
+        // que en macOS).
+        Rectangle {
+            height: 88px;
+            Text {
+                x: 0;
+                y: 0;
+                width: 100%;
+                text: root.result-text;
+                // Mensajes de error a 18px para que quepan siempre;
+                // resultados a 24px.
+                font-size: root.result-is-error ? 18px : 24px;
+                wrap: word-wrap;
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; } // aire flexible 3
+
+        // ── Acción y pie ─────────────────────────────────────────
+        calc-btn := Button {
+            text: "Calcular";
+            min-height: 60px;
+        }
+        Text {
+            text: "JAPR 2027 - Version 1.1";
+            font-size: 12px;
+            horizontal-alignment: center;
+            color: #888888;
+        }
+        // Aire bajo el pie: la barra de gestos se pinta encima.
+        Rectangle { height: 20px; }
+    }
+}

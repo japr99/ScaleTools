@@ -4,6 +4,8 @@
 /dist
 /ScaleTools.app
 /ScaleTools.exe
+android/target
+android/build
 
 # Paquetes
 *.dmg

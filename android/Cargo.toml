@@ -1,0 +1,78 @@
+[package]
+name = "scale_tools_android"
+version = "1.1.0"
+edition = "2021"
+description = "Calculadora de escalas de papel para Android (Slint) — JAPR 2027"
+license = "MIT"
+
+[lib]
+name = "scale_tools_android"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "scale_tools_desktop"
+path = "src/desktop.rs"
+
+# En Android, slint necesita el backend de NativeActivity; en escritorio
+# se usa el backend winit por defecto (preview con `cargo run`).
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.19", features = ["backend-android-activity-06"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+slint = "1.19"
+
+[dependencies]
+scale_core = { path = "scale_core" }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[package.metadata.android]
+package = "com.japr.scale_tools"
+apk_name = "ScaleTools"
+build_targets = ["aarch64-linux-android"]
+resources = "res"
+include_cplusplus_shared = true
+# Quita los símbolos de depuración del .so antes de empaquetar
+# (sin esto el .so debug pesa ~206 MB y el APK ~215 MB)
+strip = "strip"
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+# 34 (no 35): en Android 15+ el edge-to-edge se impone a las apps que
+# apuntan a 35 (la barra de estado se dibuja encima del contenido).
+# Con 34 el sistema reserva las barras y la ventana empieza debajo.
+target_sdk_version = 34
+
+[package.metadata.android.application]
+# "necesario" para cargo-apk2 cuando no hay código JVM
+has_code = false
+label = "ScaleTools"
+icon = "@mipmap/ic_launcher"
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+label = "ScaleTools"
+exported = true
+window_soft_input_mode = "adjustResize"
+
+# Nombre de la .so que carga NativeActivity (cargo-apk2 lo rellena)
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+
+# Keystore de release del proyecto (firma personal autofirmada; credenciales
+# documentadas en README.md). Sin esto cargo-apk2 no firma perfiles != debug.
+[package.metadata.android.signing.release]
+path = "scaletools-release.keystore"
+keystore_password = "scaletools2027"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

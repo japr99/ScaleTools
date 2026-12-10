@@ -10,7 +10,7 @@ original `ScaleSize.py` (PyQt6).
 |---|---|
 | macOS | Universal (Apple Silicon + Intel) — `.app` firmada ad-hoc + DMG |
 | Windows | Mismo código; se compila en el PC con `build.ps1` (ver `COMPILAR_WINDOWS.md`) |
-| Android | Pendiente de actualización a v1.1 (entrará en la carpeta `android/`) |
+| Android | v1.1 en la carpeta `android/` (el APK va al release, no al repo) |
 
 ## Funcionalidad
 
