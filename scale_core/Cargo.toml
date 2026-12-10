@@ -1,0 +1,8 @@
+[package]
+name = "scale_core"
+version = "1.0.0"
+edition = "2021"
+description = "Lógica pura de cálculo de escalas de papel (sin GUI, sin dependencias)"
+license = "MIT"
+
+[dependencies]

@@ -1,0 +1,30 @@
+[package]
+name = "scale_tools"
+version = "1.1.0"
+edition = "2021"
+description = "Calculadora de escalas (porcentaje <-> tamaño) — JAPR 2027"
+license = "MIT"
+
+[lib]
+name = "scale_tools"
+path = "src/lib.rs"
+
+# El binario se llama «ScaleTools»: macOS usa el nombre del ejecutable
+# para el menú de la barra («ScaleTools», «Acerca de ScaleTools», …).
+[[bin]]
+name = "ScaleTools"
+path = "src/main.rs"
+
+[dependencies]
+slint = "1.19"
+scale_core = { path = "scale_core" }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 2
+lto = true

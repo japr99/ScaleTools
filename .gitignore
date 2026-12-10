@@ -1,0 +1,13 @@
+# Artefactos de compilación
+/target
+/build
+/dist
+/ScaleTools.app
+/ScaleTools.exe
+
+# Paquetes
+*.dmg
+*.apk
+
+# Sistema
+.DS_Store

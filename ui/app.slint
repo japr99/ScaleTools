@@ -1,0 +1,189 @@
+// ScaleTools para macOS — interfaz Slint.
+//
+// Mismo diseño monocromo que la app Android (título grande, secciones con
+// divisores, Calcular + pie abajo), en versión escritorio COMPACTA:
+// ventana 400×540 sin los espacios flexibles del móvil. El área de
+// resultado tiene altura fija (3 líneas reservadas) para que el botón
+// nunca se mueva. La lógica vive en `scale_core`.
+
+import {
+    VerticalBox,
+    HorizontalBox,
+    LineEdit,
+    ComboBox,
+    Button,
+} from "std-widgets.slint";
+
+export component ScaleApp inherits Window {
+    title: "Escalado de medidas";
+    preferred-width: 400px;
+    preferred-height: 540px;
+    // Texto por defecto de toda la ventana (combo, botón, etc.)
+    default-font-size: 18px;
+    // El FocusScope raíz recibe el foco inicial: así Intro funciona
+    // aunque ningún campo tenga el foco.
+    forward-focus: key-scope;
+
+    // Estado compartido con Rust
+    in-out property <string> orig-w;
+    in-out property <string> orig-h;
+    in-out property <string> percent;
+    in-out property <string> size-w;
+    in-out property <string> size-h;
+    in-out property <string> result-text;
+    in-out property <bool> result-is-error;
+    in-out property <int> mode-index: 0; // 0 = Porcentaje, 1 = Tamaño
+
+    // El botón "Calcular" dispara este callback (lo conecta Rust)
+    callback calculate <=> calc-btn.clicked;
+
+    // Intro/Return activa «Calcular» desde cualquier punto de la ventana:
+    // un FocusScope recibe la tecla cuando ningún widget la consume (en los
+    // campos de texto también lo cubre su callback «accepted»).
+    key-scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return {
+                root.calculate();
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+
+        VerticalBox {
+        padding: 16px;
+        spacing: 5px;
+
+        // ── Título ──────────────────────────────────────────────
+        Text {
+            text: "Escalado de medidas";
+            font-size: 28px;
+            font-weight: 600;
+        }
+        Rectangle { height: 2px; }
+        Rectangle { height: 1px; background: #80808066; }
+        Rectangle { height: 2px; }
+
+        // ── Tamaño original ─────────────────────────────────────
+        Text {
+            text: "TAMAÑO ORIGINAL";
+            font-size: 18px;
+            font-weight: 600;
+            color: #8a8a8a;
+        }
+        HorizontalBox {
+            spacing: 10px;
+            LineEdit {
+                placeholder-text: "Ancho";
+                text <=> root.orig-w;
+                font-size: 18px;
+                height: 52px;
+                horizontal-stretch: 1;
+                accepted => { root.calculate(); }
+            }
+            LineEdit {
+                placeholder-text: "Alto";
+                text <=> root.orig-h;
+                font-size: 18px;
+                height: 52px;
+                horizontal-stretch: 1;
+                accepted => { root.calculate(); }
+            }
+        }
+
+        Rectangle { height: 1px; background: #80808066; }
+
+        // ── Tipo de escala ──────────────────────────────────────
+        Text {
+            text: "TIPO DE ESCALA";
+            font-size: 18px;
+            font-weight: 600;
+            color: #8a8a8a;
+        }
+        ComboBox {
+            model: ["Porcentaje", "Tamaño"];
+            current-index <=> root.mode-index;
+            min-height: 52px;
+        }
+
+        // Fila de entrada según el modo: caja FIJA de 52 px con
+        // posicionamiento ABSOLUTO (sin layouts anidados — el HorizontalBox
+        // dentro del «if» pisaba la altura de los campos). Geometría idéntica
+        // en ambos modos: cambiar el combo no mueve nada.
+        mode-row := Rectangle {
+            height: 52px;
+
+            // Modo Porcentaje: % en la columna 1 (mismo sitio que «Ancho»)
+            if root.mode-index == 0 : LineEdit {
+                placeholder-text: "%";
+                text <=> root.percent;
+                font-size: 18px;
+                x: 0;
+                y: 0;
+                width: (mode-row.width - 10px) / 2;
+                height: mode-row.height;
+                accepted => { root.calculate(); }
+            }
+            // Modo Tamaño: Ancho (columna 1) y Alto (columna 2, hueco 10 px)
+            if root.mode-index == 1 : LineEdit {
+                placeholder-text: "Ancho";
+                text <=> root.size-w;
+                font-size: 18px;
+                x: 0;
+                y: 0;
+                width: (mode-row.width - 10px) / 2;
+                height: mode-row.height;
+                accepted => { root.calculate(); }
+            }
+            if root.mode-index == 1 : LineEdit {
+                placeholder-text: "Alto";
+                text <=> root.size-h;
+                font-size: 18px;
+                x: (mode-row.width + 10px) / 2;
+                y: 0;
+                width: (mode-row.width - 10px) / 2;
+                height: mode-row.height;
+                accepted => { root.calculate(); }
+            }
+        }
+
+        Rectangle { height: 1px; background: #80808066; }
+
+        // ── Resultado ────────────────────────────────────────────
+        Text {
+            text: "RESULTADO";
+            font-size: 18px;
+            font-weight: 600;
+            color: #8a8a8a;
+        }
+        // Altura FIJA: 3 líneas siempre reservadas (aunque estén vacías);
+        // así el botón «Calcular» no se mueve al calcular.
+        Rectangle {
+            height: 88px;
+            Text {
+                x: 0;
+                y: 0;
+                width: 100%;
+                text: root.result-text;
+                // Errores a 18px (cabem siempre); resultados a 24px.
+                font-size: root.result-is-error ? 18px : 24px;
+                wrap: word-wrap;
+            }
+        }
+
+        // Aire antes de la acción (reparta lo que sobre en 540 px)
+        Rectangle { vertical-stretch: 1; }
+
+        // ── Acción y pie ─────────────────────────────────────────
+        calc-btn := Button {
+            text: "Calcular";
+            min-height: 52px;
+        }
+        Text {
+            text: "JAPR 2027 - Version 1.1";
+            font-size: 12px;
+            horizontal-alignment: center;
+            color: #888888;
+        }
+        }
+    }
+}
