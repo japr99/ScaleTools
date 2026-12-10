@@ -32,6 +32,10 @@ original `ScaleSize.py` (PyQt6).
 
 Windows: ver `COMPILAR_WINDOWS.md` (PowerShell + `build.ps1`).
 
+## Licencia
+
+MIT — ver el fichero [`LICENSE`](LICENSE).
+
 ## Tests
 
 ```sh
